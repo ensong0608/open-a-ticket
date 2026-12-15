@@ -1371,84 +1371,17 @@ export class GameEngine {
       hiding
     );
 
-    // 4. Crisp Over-Lighting UI Signs, Nametags, Pokémon [!] Alerts & Speech Bubbles
-    wctx.font = 'bold 5px "Press Start 2P", monospace';
-    wctx.textAlign = 'center';
-
-    for (const lbl of this.map.roomLabels) {
-      const lx = lbl.tx * TILE;
-      const ly = lbl.ty * TILE;
-      wctx.fillStyle = 'rgba(10, 14, 22, 0.72)';
-      const tw = lbl.text.length * 4.5 + 8;
-      wctx.fillRect(Math.round(lx - tw / 2), Math.round(ly - 6), Math.round(tw), 8);
-      wctx.fillStyle = lbl.color;
-      wctx.fillText(lbl.text, Math.round(lx), Math.round(ly));
-    }
-
-    // Bouncing objective chevron over active interactables
-    const bob = Math.sin(this.time * 6) * 2;
-    if (!this.state.brokenPcFixed) {
-      this.drawMarker(wctx, 11.5 * TILE, 16.5 * TILE + bob, '!', '#ff5d73');
-    }
-    if (!this.state.printerHandled) {
-      this.drawMarker(wctx, 26.5 * TILE, 10.4 * TILE + bob, '!', '#f5c74c');
-    }
-    if (this.state.hrSummonsActive) {
-      this.drawMarker(wctx, 18.5 * TILE, 3.6 * TILE + bob, 'HR!', '#ff5d73');
-    }
-
-    // NPC Nametags, Pokémon [!] Alert Boxes & Floating Speech Bubbles
-    for (const npc of this.npcs) {
-      // Subtle nametag
-      wctx.fillStyle = 'rgba(10, 14, 22, 0.65)';
-      const nw = npc.name.length * 4 + 6;
-      wctx.fillRect(Math.round(npc.x - nw / 2), Math.round(npc.y + 4), Math.round(nw), 7);
-      wctx.fillStyle = '#d9e5f7';
-      wctx.fillText(npc.name, Math.round(npc.x), Math.round(npc.y + 9.5));
-
-      // Iconic Pokémon Trainer [!] Alert Box!
-      if (npc.alertTimer > 0) {
-        const bounce = Math.abs(Math.sin(npc.alertTimer * 18)) * 4;
-        const ax = Math.round(npc.x);
-        const ay = Math.round(npc.y - 34 - bounce);
-        wctx.fillStyle = '#0d1018';
-        wctx.fillRect(ax - 7, ay - 9, 14, 14);
-        wctx.fillStyle = '#ffffff';
-        wctx.fillRect(ax - 6, ay - 8, 12, 12);
-        wctx.fillStyle = '#e03e52';
-        wctx.fillRect(ax - 1, ay - 6, 3, 6);
-        wctx.fillRect(ax - 1, ay + 1, 3, 2);
-      } else if (npc.bubbleTimer > 0 && npc.bubbleText) {
-        const bx = Math.round(npc.x);
-        const by = Math.round(npc.y - 31);
-        const bw = npc.bubbleText.length * 4.2 + 10;
-        wctx.fillStyle = 'rgba(13, 16, 24, 0.88)';
-        wctx.fillRect(Math.round(bx - bw / 2), by - 7, Math.round(bw), 10);
-        wctx.strokeStyle = npc.bubbleColor;
-        wctx.lineWidth = 1;
-        wctx.strokeRect(Math.round(bx - bw / 2) + 0.5, by - 6.5, Math.round(bw) - 1, 9);
-        wctx.fillStyle = npc.bubbleColor;
-        wctx.fillText(npc.bubbleText, bx, by);
-      }
-    }
-
-    // Particles & Floating Comic Text
+    // 4. Pixel Particles (steam, sparks) stay on the pixel world buffer
     for (const p of this.particles) {
+      if (p.text) continue;
       const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
       wctx.globalAlpha = alpha;
-      if (p.text) {
-        wctx.fillStyle = '#0d1018';
-        wctx.fillText(p.text, Math.round(p.x) + 1, Math.round(p.y) + 1);
-        wctx.fillStyle = p.color;
-        wctx.fillText(p.text, Math.round(p.x), Math.round(p.y));
-      } else {
-        wctx.fillStyle = p.color;
-        wctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
-      }
+      wctx.fillStyle = p.color;
+      wctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
     }
     wctx.globalAlpha = 1;
 
-    // 5. Blit World Buffer to Main Fullscreen Canvas with Crisp Integer/Nearest-Neighbor Zoom!
+    // 5. Blit World Buffer to Main Fullscreen Canvas with Crisp Nearest-Neighbor Zoom!
     const viewW = this.canvas.width;
     const viewH = this.canvas.height;
     const zoom = Math.max(2.6, Math.min(4.0, Math.min(viewW / 320, viewH / 200)));
@@ -1484,15 +1417,113 @@ export class GameEngine {
 
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.drawImage(this.worldCanvas, drawX, drawY, Math.round(worldW * zoom), Math.round(worldH * zoom));
+
+    // 6. Crisp Native-Resolution World Overlays (Room Signs, Nametags, [!] Alerts, Speech Bubbles)
+    const sctx = this.ctx;
+    const toX = (wx: number) => Math.round(drawX + wx * zoom);
+    const toY = (wy: number) => Math.round(drawY + wy * zoom);
+
+    sctx.save();
+    sctx.textAlign = 'center';
+    sctx.textBaseline = 'middle';
+
+    // Room Signage
+    sctx.font = '700 11px "Press Start 2P", monospace';
+    for (const lbl of this.map.roomLabels) {
+      const sx = toX(lbl.tx * TILE);
+      const sy = toY(lbl.ty * TILE - 2);
+      const tw = Math.ceil(sctx.measureText(lbl.text).width) + 16;
+      const th = 22;
+      sctx.fillStyle = 'rgba(10, 14, 22, 0.85)';
+      sctx.fillRect(Math.round(sx - tw / 2), Math.round(sy - th / 2), tw, th);
+      sctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      sctx.lineWidth = 1.5;
+      sctx.strokeRect(Math.round(sx - tw / 2) + 0.5, Math.round(sy - th / 2) + 0.5, tw - 1, th - 1);
+      sctx.fillStyle = lbl.color;
+      sctx.fillText(lbl.text, sx, sy + 1);
+    }
+
+    // Bouncing Objective Markers over Active Interactables
+    const bob = Math.sin(this.time * 6) * 2;
+    if (!this.state.brokenPcFixed) {
+      this.drawMarker(sctx, toX(11.5 * TILE), toY(16.3 * TILE + bob), '!', '#ff5d73');
+    }
+    if (!this.state.printerHandled) {
+      this.drawMarker(sctx, toX(26.5 * TILE), toY(10.2 * TILE + bob), '!', '#f5c74c');
+    }
+    if (this.state.hrSummonsActive) {
+      this.drawMarker(sctx, toX(18.5 * TILE), toY(3.4 * TILE + bob), 'HR!', '#ff5d73');
+    }
+
+    // NPC Crisp Nametags, Pokémon [!] Alert Boxes & Speech Bubbles
+    for (const npc of this.npcs) {
+      const nx = toX(npc.x);
+      const ny = toY(npc.y + 8);
+
+      sctx.font = '700 13px "Silkscreen", monospace';
+      const nw = Math.ceil(sctx.measureText(npc.name).width) + 14;
+      const nh = 20;
+      sctx.fillStyle = 'rgba(10, 14, 22, 0.86)';
+      sctx.fillRect(Math.round(nx - nw / 2), Math.round(ny - nh / 2), nw, nh);
+      sctx.strokeStyle = 'rgba(120, 155, 200, 0.45)';
+      sctx.lineWidth = 1.5;
+      sctx.strokeRect(Math.round(nx - nw / 2) + 0.5, Math.round(ny - nh / 2) + 0.5, nw - 1, nh - 1);
+      sctx.fillStyle = '#f2f6ff';
+      sctx.fillText(npc.name, nx, ny + 0.5);
+
+      // Iconic Pokémon Trainer [!] Alert Box
+      if (npc.alertTimer > 0) {
+        const bounce = Math.abs(Math.sin(npc.alertTimer * 18)) * 12;
+        const ax = toX(npc.x);
+        const ay = Math.round(toY(npc.y - 31) - bounce);
+        sctx.fillStyle = '#0d1018';
+        sctx.fillRect(ax - 18, ay - 20, 36, 36);
+        sctx.fillStyle = '#ffffff';
+        sctx.fillRect(ax - 15, ay - 17, 30, 30);
+        sctx.fillStyle = '#e03e52';
+        sctx.font = '700 18px "Press Start 2P", monospace';
+        sctx.fillText('!', ax + 1, ay - 1);
+      } else if (npc.bubbleTimer > 0 && npc.bubbleText) {
+        const bx = toX(npc.x);
+        const by = toY(npc.y - 31);
+        sctx.font = '700 12px "Silkscreen", monospace';
+        const bw = Math.ceil(sctx.measureText(npc.bubbleText).width) + 18;
+        const bh = 24;
+        sctx.fillStyle = 'rgba(13, 16, 24, 0.94)';
+        sctx.fillRect(Math.round(bx - bw / 2), Math.round(by - bh / 2), bw, bh);
+        sctx.strokeStyle = npc.bubbleColor;
+        sctx.lineWidth = 2;
+        sctx.strokeRect(Math.round(bx - bw / 2) + 1, Math.round(by - bh / 2) + 1, bw - 2, bh - 2);
+        sctx.fillStyle = npc.bubbleColor;
+        sctx.fillText(npc.bubbleText, bx, by + 0.5);
+      }
+    }
+
+    // Floating Comic Text Particles (POW!!, +$40, -4 SANITY)
+    sctx.font = '700 12px "Press Start 2P", monospace';
+    for (const p of this.particles) {
+      if (!p.text) continue;
+      const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+      const sx = toX(p.x);
+      const sy = toY(p.y);
+      sctx.globalAlpha = alpha;
+      sctx.fillStyle = '#0d1018';
+      sctx.fillText(p.text, sx + 2, sy + 2);
+      sctx.fillStyle = p.color;
+      sctx.fillText(p.text, sx, sy);
+    }
+    sctx.restore();
   }
 
-  private drawMarker(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string): void {
-    const w = text.length * 5 + 6;
+  private drawMarker(ctx: CanvasRenderingContext2D, sx: number, sy: number, text: string, color: string): void {
+    ctx.font = '700 12px "Press Start 2P", monospace';
+    const w = Math.max(24, Math.ceil(ctx.measureText(text).width) + 14);
+    const h = 24;
     ctx.fillStyle = '#0d1018';
-    ctx.fillRect(Math.round(x - w / 2), Math.round(y - 7), w, 9);
+    ctx.fillRect(Math.round(sx - w / 2) - 2, Math.round(sy - h / 2) - 2, w + 4, h + 4);
     ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x - w / 2 + 1), Math.round(y - 6), w - 2, 7);
+    ctx.fillRect(Math.round(sx - w / 2), Math.round(sy - h / 2), w, h);
     ctx.fillStyle = '#0d1018';
-    ctx.fillText(text, Math.round(x), Math.round(y));
+    ctx.fillText(text, sx, sy + 1);
   }
 }
