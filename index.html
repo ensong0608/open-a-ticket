@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OPEN A TICKET — HD-2D Office Survival RPG</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-Bv76HuUg.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B3WsbR7d.css">
+  </head>
+  <body>
+    <div id="app">
+      <!-- Main HD-2D Pixel Canvas -->
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Subtle CRT / Atmospheric Vignette Overlay -->
+      <div id="vignette-overlay"></div>
+
+      <!-- In-Game Retro RPG HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-left">
+          <div class="hud-avatar-frame">
+            <img id="hud-player-portrait" alt="You" />
+            <div id="hud-status-badge" class="status-badge">OK</div>
+          </div>
+          <div class="hud-stats-card">
+            <div class="hud-top-row">
+              <span id="hud-clock" class="pixel-gold">MON 09:00 AM</span>
+              <span id="hud-cash" class="pixel-green">$85 / $250 RENT</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-label">SANITY</span>
+              <div class="meter-track">
+                <div id="meter-sanity" class="meter-fill sanity-fill" style="width: 85%"></div>
+              </div>
+              <span id="val-sanity" class="meter-num">85%</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-label">HR HEAT</span>
+              <div class="meter-track">
+                <div id="meter-hr" class="meter-fill hr-fill" style="width: 10%"></div>
+              </div>
+              <span id="val-hr" class="meter-num">10%</span>
+            </div>
+            <div class="hud-tags" id="hud-gear-tags">
+              <span class="gear-pill dim">LANYARD</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="objective-card">
+            <div class="obj-header">
+              <span class="blink-dot"></span> ACTIVE TICKET
+            </div>
+            <div id="hud-objective">Check your IT Desk PC (E) to pull Monday's queue.</div>
+            <div id="hud-zone" class="zone-pill">CUBICLE PIT</div>
+          </div>
+          <div class="hud-controls-row">
+            <button id="btn-touch-toggle" class="mini-btn" title="Toggle On-Screen Controls">PAD</button>
+            <button id="btn-mute" class="mini-btn" title="Toggle Audio">SFX: ON</button>
+            <button id="btn-help" class="mini-btn" title="Controls">?</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Crashout Chase Banner -->
+      <div id="crashout-banner" class="hidden">
+        <div class="crashout-title">SANITY 0% — LEGENDARY CRASHOUT!</div>
+        <div class="crashout-sub">DODGE OFFICER PAUL AND REACH THE SOUTH EXIT DOORS!</div>
+      </div>
+
+      <!-- Toast / Slack Ping Notification Feed -->
+      <div id="toast-feed"></div>
+
+      <!-- Interaction Prompt Pill -->
+      <div id="interact-prompt" class="hidden">
+        <span class="key-cap">E</span> <span id="interact-label">Interact</span>
+      </div>
+
+      <!-- Mobile / Remote Touch Gamepad (auto-enabled on touchscreens or via PAD button) -->
+      <div id="touch-controls" class="hidden">
+        <div class="dpad">
+          <button class="dpad-btn up" data-dir="w">▲</button>
+          <button class="dpad-btn left" data-dir="a">◀</button>
+          <button class="dpad-btn right" data-dir="d">▶</button>
+          <button class="dpad-btn down" data-dir="s">▼</button>
+        </div>
+        <div class="touch-actions">
+          <button class="touch-act-btn sprint" id="touch-sprint">RUN</button>
+          <button class="touch-act-btn interact" id="touch-interact">E</button>
+        </div>
+      </div>
+
+      <!-- Pokémon / Undertale Style RPG Encounter Overlay -->
+      <div id="encounter-overlay" class="hidden">
+        <div class="encounter-backdrop"></div>
+        <div class="encounter-box">
+          <div class="encounter-portrait-col">
+            <div class="portrait-frame" id="enc-portrait-frame">
+              <img id="enc-portrait-img" src="" alt="Character" />
+              <div class="portrait-scanlines"></div>
+            </div>
+            <div class="enc-speaker-tag" id="enc-speaker-name">JERMAINE</div>
+            <div class="enc-speaker-role" id="enc-speaker-role">WAREHOUSE CREW</div>
+          </div>
+          <div class="encounter-content-col">
+            <div class="enc-dialogue-box">
+              <div id="enc-dialogue-text"></div>
+            </div>
+            <div id="enc-choices" class="enc-choices-grid"></div>
+            <div id="enc-continue-row" class="hidden">
+              <button id="enc-continue-btn" class="continue-btn">PRESS [SPACE / ENTER] TO CONTINUE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Win98 Fake Desktop OS Overlay (Desk PC) -->
+      <div id="desk-os-overlay" class="hidden">
+        <div class="win98-desktop">
+          <div class="win98-window">
+            <div class="win98-titlebar">
+              <span>IT-DeskPro 98 — Ticket Queue (Monday)</span>
+              <div class="win98-win-btns">
+                <button id="btn-fake-excel" class="win98-btn accent">FAKE EXCEL [TAB]</button>
+                <button id="btn-close-os" class="win98-btn close">X</button>
+              </div>
+            </div>
+            <div class="win98-body" id="win98-main-view">
+              <div class="os-col-left">
+                <div class="os-section-title">INCOMING TICKETS</div>
+                <div id="os-ticket-list" class="os-ticket-list"></div>
+              </div>
+              <div class="os-col-right">
+                <div class="os-section-title">TEAMCHAT PINGS (#helpdesk-hell)</div>
+                <div id="os-slack-feed" class="os-slack-feed"></div>
+                <div class="os-quick-actions">
+                  <button id="btn-os-close-spam" class="win98-btn">Auto-Reply "Did u reboot?" (+$15)</button>
+                </div>
+              </div>
+            </div>
+            <div class="win98-body hidden" id="win98-excel-view">
+              <div class="fake-excel">
+                <div class="excel-banner">Q4_SYNERGY_METRICS_FINAL_v7_ACTUAL.xls — LOOKING EXTREMELY BUSY (+Sanity)</div>
+                <table class="excel-grid" id="excel-table"></table>
+                <button id="btn-back-tickets" class="win98-btn">Back to Ticket Queue</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Physical Mini-Task Modal (Unplugged Cord / Printer Jam / Server Hack) -->
+      <div id="minigame-overlay" class="hidden">
+        <div class="minigame-card">
+          <div class="mg-header">
+            <span id="mg-title">HARDWARE FIX</span>
+            <button id="mg-close" class="win98-btn close">ESC</button>
+          </div>
+          <div id="mg-subtitle" class="mg-subtitle"></div>
+          <div id="mg-stage" class="mg-stage"></div>
+          <div id="mg-actions" class="mg-actions"></div>
+        </div>
+      </div>
+
+      <!-- End of Shift / Upgrade Shop Overlay -->
+      <div id="shop-overlay" class="hidden">
+        <div class="shop-card">
+          <div class="shop-header">
+            <div class="shop-title" id="shop-day-title">MONDAY SHIFT COMPLETE — 5:00 PM</div>
+            <div class="shop-sub" id="shop-summary-line">You somehow didn't get arrested today.</div>
+          </div>
+          <div class="shop-ledger" id="shop-ledger"></div>
+          <div class="shop-section-title">AFTER-SHIFT SURVIVAL GEAR</div>
+          <div class="shop-items" id="shop-items"></div>
+          <div class="shop-footer">
+            <button id="btn-next-day" class="primary-pixel-btn">CLOCK IN FOR NEXT SHIFT →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ending Screen Overlay -->
+      <div id="ending-overlay" class="hidden">
+        <div class="ending-card">
+          <div class="ending-badge" id="ending-badge">ENDING 1 OF 4</div>
+          <h1 class="ending-title" id="ending-title">THE LEGENDARY CRASHOUT</h1>
+          <div class="ending-portrait-wrap">
+            <img id="ending-portrait" alt="Ending" />
+          </div>
+          <p class="ending-desc" id="ending-desc"></p>
+          <div class="ending-stats" id="ending-stats"></div>
+          <button id="btn-restart" class="primary-pixel-btn">PLAY ANOTHER SHIFT</button>
+        </div>
+      </div>
+
+      <!-- Start / Title Screen (floats over live animated HD-2D office canvas!) -->
+      <div id="title-screen">
+        <div class="title-bg-gradient"></div>
+        <div class="title-content">
+          <div class="title-eyebrow">HD-2D OFFICE SURVIVAL RPG</div>
+          <h1 class="game-logo">OPEN A TICKET</h1>
+          <p class="title-tagline">
+            Survive Monday. Pay rent. Don't punch Jermaine.
+          </p>
+          <div class="title-controls-box">
+            <div><span class="key-cap">WASD</span> Move &nbsp; <span class="key-cap">SHIFT</span> Sprint &nbsp; <span class="key-cap">E</span> Interact</div>
+            <div><span class="key-cap">1</span><span class="key-cap">2</span><span class="key-cap">3</span><span class="key-cap danger">P</span> Dialogue &amp; Intrusive Thoughts</div>
+          </div>
+          <button id="btn-start-game" class="primary-pixel-btn pulse-btn">CLOCK IN (9:00 AM)</button>
+          <div class="title-foot">Watch out for coworker sightlines [!] — Low Sanity twists your choices.</div>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
